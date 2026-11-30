@@ -40,13 +40,17 @@ dsh plugin --profile web add link:/绝对路径/dsh-bilibili-video-summary
 
 ## 外部依赖
 
-视频下载和转码依赖两个命令行工具，语音转写可选装一个 Python 包——**插件会自己找，找不到时会给出安装提示**：
+视频下载和转码依赖两个命令行工具，语音转写可选装一个 Python 包——**插件会自己找，找不到时会自己想办法或给出安装提示**：
 
 | 依赖 | 用途 | 缺失影响 |
 | --- | --- | --- |
-| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 下载视频/音频、抓站方字幕 | 完全不可用 |
-| [ffmpeg](https://ffmpeg.org/)（含 ffprobe） | 抽帧、分离音轨 | 只能拿转写稿，没有画面 |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 下载视频/音频、抓站方字幕 | **插件自动下载便携版**，联网失败才需要手动装 |
+| [ffmpeg](https://ffmpeg.org/)（含 ffprobe） | 抽帧、分离音轨 | 自动降级为「仅音频 + 转写」，没有画面 |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper)（可选） | 没有站方字幕时做语音转写 | 退回到「只有画面素材」 |
+
+也就是说，**装完插件、什么都不配**，最坏情况仍然能把视频转成文字（需要能联网下载
+yt-dlp 便携版，约 17 MB，只下一次）；想要画面才需要 ffmpeg。要关掉自动下载，设
+`VIDEOSUM_YTDLP_AUTO=0`。
 
 **装完插件先自检一次**，别等点了总结才发现缺东西：
 
@@ -65,6 +69,29 @@ node lib/video-material.mjs doctor      # 命令行
 
 不想装进系统也行：把可执行文件放在任意位置，用 `VIDEOSUM_YTDLP`、`VIDEOSUM_FFMPEG`、
 `VIDEOSUM_FFPROBE` 指向它们即可。
+
+### 没有 ffmpeg 时会怎样
+
+`material` 不会直接失败，而是退成「仅音频 + 转写」，结果里带 `degraded` 字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `mode` | `audio-only`（降级或主动指定）或 `video` |
+| `degraded.reason` | 为什么降级：没有可用的 ffmpeg |
+| `degraded.effect` | 影响：没有画面，转写里的人名、型号无法用画面校正 |
+| `degraded.fix` | 补装 ffmpeg 的命令 |
+
+这时技能会要求总结**开头就声明「本次没有画面，结论仅来自音频转写」**，
+不会假装看过画面。补装 ffmpeg 后重跑一次即可拿到关键帧。
+
+### yt-dlp 自动下载
+
+找不到 yt-dlp 时，插件会从官方 releases 下载单文件便携版（Windows 约 23 MB）到
+`.dsh-bilibili-video-summary/bin/`，校验能执行后使用，后续复用、不再重复下载。
+下载失败（没网、公司代理拦 GitHub、磁盘不可写）不报错，而是退回安装提示。
+
+> Windows 便携版是 PyInstaller onefile 包，启动需要可写的临时目录。
+> 插件会为它单独指定 `.dsh-bilibili-video-summary/tmp/`，避开用户 `%TEMP%` 不可写的情况。
 
 转写引擎按三级回退自动找，**默认不需要你配置**：
 

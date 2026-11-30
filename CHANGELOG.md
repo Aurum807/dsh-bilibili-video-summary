@@ -7,6 +7,26 @@
 
 ## [未发布]
 
+## [0.4.0] - 2026-11-30
+
+### 新增
+
+- **yt-dlp 自举**：找不到 yt-dlp 时，自动从官方 releases 下载单文件便携版到插件数据目录
+  （`.dsh-bilibili-video-summary/bin/`），校验能跑通后直接使用，下次启动复用。
+  动机：`yt-dlp` 是单文件、无依赖的产物，让用户为了「把视频转成文字」先学会装命令行工具，
+  这个门槛不合理。设置 `VIDEOSUM_YTDLP_AUTO=0` 可关闭联网下载。
+- **无 ffmpeg 时降级为「仅音频 + 转写」**：以前缺 ffmpeg 会直接失败，因为视频流需要合并、
+  抽帧也要 ffmpeg。现在改为只下音频、跳过抽帧与拼图，结果里带 `degraded` 说明，
+  技能说明要求总结时明确声明「本次没有画面」。
+- `doctor` 增加 `capabilities`（画面 / 视频 / 仅音频+转写各自是否可用）与 `degraded` 说明，
+  `ok` 的语义改为「能不能开始干活」，不再要求 ffmpeg 齐全。
+
+### 修复
+
+- **便携版 yt-dlp 起不来**：官方 Windows 包是 PyInstaller onefile，启动要解压到 `%TEMP%`，
+  该目录不可写就报 `[PYI-xxxx:ERROR] Could not create temporary directory!`。
+  现在给便携版单独指定插件数据目录下的临时目录（`TEMP`/`TMP`/`TMPDIR`）。
+
 ## [0.3.4] - 2026-11-04
 
 ### 新增
